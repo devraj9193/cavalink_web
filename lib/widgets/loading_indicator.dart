@@ -12,9 +12,13 @@ class LoadingIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SpinKitThreeBounce(
-        color: color ?? mainColor,
-        size: size,
+      child: SizedBox(
+        width: size * 3,
+        height: size,
+        child: SpinKitThreeBounce(
+          color: color ?? cavaLinkPrimaryColor,
+          size: size,
+        ),
       ),
     );
   }

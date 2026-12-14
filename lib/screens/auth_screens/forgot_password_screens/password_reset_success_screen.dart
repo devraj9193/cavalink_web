@@ -55,7 +55,6 @@ class PasswordResetSuccessScreen extends StatelessWidget {
                     );
                   },
                   isLoading: false,
-                  buttonWidth: double.maxFinite,
                 ),
               ),
             ),

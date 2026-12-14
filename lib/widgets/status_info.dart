@@ -19,13 +19,13 @@ class StatusHelper {
         return StatusInfo(label: "Withdrawn", color: Colors.orange);
 
       case "eliminated":
-        return StatusInfo(label: "Eliminated", color: gSecondaryColor);
+        return StatusInfo(label: "Eliminated", color: cavaLinkErrorColor);
 
       case "active":
         return StatusInfo(label: "Qualified", color: Colors.green);
 
       case "disqualified":
-        return StatusInfo(label: "Disqualified", color: gSecondaryColor);
+        return StatusInfo(label: "Disqualified", color: cavaLinkErrorColor);
 
       default:
         return StatusInfo(label: "Unknown", color: gGreyColor);

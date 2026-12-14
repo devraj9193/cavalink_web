@@ -3,7 +3,7 @@ import 'package:flutter_sizer/flutter_sizer.dart';
 import '../../../utils/app_config.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/button_widget.dart';
-import '../../../widgets/common_app_bar_widget.dart';
+import '../../../widgets/app_bar_widgets/common_app_bar_widget.dart';
 import '../../../widgets/common_widgets.dart';
 import '../auth_screen.dart';
 
@@ -130,7 +130,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           : verifyOTP,
                       isLoading: isLoading,
                       radius: 12,
-                      buttonWidth: 35.w,
                     ),
                   ),
                 ),
@@ -251,7 +250,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                                   },
                             isLoading: isReset,
                             radius: 12,
-                            buttonWidth: 35.w,
                           ),
                         ),
                       ),

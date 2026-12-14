@@ -1,7 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 
-const primaryColor = Color(0xff005BE7);
+// ============================================================
+// CAVALINK COLOR PALETTE
+// ============================================================
+
+// Primary
+const cavaLinkPrimaryColor = Color(0xff263B59); // Deep Equestrian Navy
+
+// Secondary
+const cavaLinkSecondaryColor = Color(0xff3A5A8C); // Secondary Blue
+
+// Accent
+const cavaLinkAccentColor = Color(0xffD4A15A); // Warm Gold
+
+// Status Colors
+const cavaLinkSuccessColor = Color(0xff2E7D5B); // Success Green
+const cavaLinkErrorColor = Color(0xffE94B4B);   // Error Red
+
+// Neutral Colors
+const cavaLinkDarkGreyColor = Color(0xff4B5563);
+const cavaLinkLightGreyColor = Color(0xffE5E7EB);
+const cavaLinkBackgroundColor = Color(0xffF1F5F9);
+const cavaLinkWhiteColor = Color(0xffFFFFFF);
+
+// ============================================================
+// CAVALINK SEMANTIC COLORS
+// ============================================================
+
+const cavaLinkPrimaryButtonColor = cavaLinkPrimaryColor;
+const cavaLinkNavigationColor = cavaLinkPrimaryColor;
+const cavaLinkHighlightColor = cavaLinkAccentColor;
+const cavaLinkSuccessStateColor = cavaLinkSuccessColor;
+const cavaLinkErrorStateColor = cavaLinkErrorColor;
+
+const cavaLinkTextPrimaryColor = cavaLinkPrimaryColor;
+const cavaLinkTextSecondaryColor = cavaLinkDarkGreyColor;
+const cavaLinkTextLightColor = cavaLinkLightGreyColor;
+
+const cavaLinkCardColor = cavaLinkWhiteColor;
+const cavaLinkPageBackgroundColor = cavaLinkBackgroundColor;
+
+const primaryColor = Color(0xff263B59);
 const mainColor = Color(0xffA8A9B1);
 const gPrimaryColor = Color(0xff00B1B0);
 const secondaryColor = Color(0xffE4002B);
@@ -15,6 +55,7 @@ const gHintTextColor = Color(0xff676363);
 const sosColor = Color(0xffFF5963);
 const listIconColor = Color(0xffED8F5C);
 const listIcon1Color = Color(0xff34D1BC);
+const borderColor = Color(0xffE5E7EB);
 
 const bgColor = Color(0xffE6E6E6);
 const buttonColor = Color(0xffF20032);
@@ -221,68 +262,4 @@ TextStyle btnTextStyle({Color? color, double? fontSize}){
     color: color ?? gWhiteColor,
     fontFamily: kFontMedium,
   );
-}
-
-// existing user
-class User{
-  var kRadioButtonColor = gSecondaryColor;
-  var threeBounceIndicatorColor = gWhiteColor;
-
-  var mainHeadingColor = gBlackColor;
-  var mainHeadingFont = kFontBold;
-  double mainHeadingFontSize = 15.dp;
-
-  var userFieldLabelColor =  gBlackColor;
-  var userFieldLabelFont = kFontMedium;
-  double userFieldLabelFontSize = 15.dp;
-  /*
-  fontFamily: "GothamBook",
-  color: gHintTextColor,
-  fontSize: 11.dp
-   */
-  var userTextFieldColor =  gHintTextColor;
-  var userTextFieldFont = kFontBook;
-  double userTextFieldFontSize = 13.dp;
-
-  var userTextFieldHintColor =  Colors.grey.withOpacity(0.5);
-  var userTextFieldHintFont = kFontMedium;
-  double userTextFieldHintFontSize = 13.dp;
-
-  var focusedBorderColor = gBlackColor;
-  var focusedBorderWidth = 1.5;
-
-  var fieldSuffixIconColor = primaryColor;
-  var fieldSuffixIconSize = 22;
-
-  var fieldSuffixTextColor =  gBlackColor.withOpacity(0.5);
-  var fieldSuffixTextFont = kFontMedium;
-  double fieldSuffixTextFontSize = 8.dp;
-
-  var resendOtpFontSize = 9.dp;
-  var resendOtpFont = kFontBook;
-  var resendOtpFontColor = gSecondaryColor;
-
-  var buttonColor = gSecondaryColor;
-  var buttonTextColor = gWhiteColor;
-  double buttonTextSize = 14.dp;
-  var buttonTextFont = kFontBold;
-  var buttonBorderColor = kLineColor;
-  double buttonBorderWidth = 1;
-
-
-
-  var buttonBorderRadius = 30.0;
-
-  var loginDummyTextColor =  Colors.black87;
-  var loginDummyTextFont = kFontBook;
-  double loginDummyTextFontSize = 9.dp;
-
-  var anAccountTextColor =  gHintTextColor;
-  var anAccountTextFont = kFontMedium;
-  double anAccountTextFontSize = 10.dp;
-
-  var loginSignupTextColor =  gSecondaryColor;
-  var loginSignupTextFont = kFontBold;
-  double loginSignupTextFontSize = 10.5.dp;
-
 }

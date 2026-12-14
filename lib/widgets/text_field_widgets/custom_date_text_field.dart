@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 
 import '../../utils/constants.dart';
@@ -21,8 +22,7 @@ class CustomTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final bool? autofocus;
-  final double? height;
-  final Color? borderColor;
+  final Color? borderClr;
   final Color? focusedBorderColor;
   final Color? errorBorderColor;
   final double? borderWidth;
@@ -31,16 +31,18 @@ class CustomTextField extends StatelessWidget {
   final bool obscureText;
   final TextAlign align;
   final double contentPadding;
+  final bool enable;
+  final List<TextInputFormatter>? inputFormatters;
+  final double? radius;
 
   const CustomTextField({
-    Key? key,
+    super.key,
     required this.controller,
     this.hintText,
     this.readOnly = false,
     this.onTap,
-    this.onChanged,
     this.maxLength = 1,
-    this.fillColor = Colors.white,
+    this.fillColor,
     this.prefixIcon,
     this.suffixIcon,
     this.suffixWidget,
@@ -49,170 +51,123 @@ class CustomTextField extends StatelessWidget {
     this.keyboardType,
     this.textInputAction,
     this.autofocus = false,
-    this.height,
-    this.borderColor,
+    this.borderClr,
     this.focusedBorderColor,
     this.errorBorderColor,
     this.borderWidth,
-    this.obscureText = false,
     this.focusNode,
     this.onFieldSubmitted,
+    this.obscureText = false,
     this.align = TextAlign.start,
     this.contentPadding = 12,
-  }) : super(key: key);
-
-  InputBorder getBorder({
-    required BuildContext context,
-    required Color color,
-    required double width,
-  }) {
-    switch (borderType) {
-      case TextFieldBorderType.full:
-        return OutlineInputBorder(
-          borderSide: BorderSide(color: color, width: width),
-          borderRadius: BorderRadius.circular(6),
-        );
-      case TextFieldBorderType.underline:
-        return UnderlineInputBorder(
-          borderSide: BorderSide(color: color, width: width),
-        );
-    }
-  }
+    this.enable = true,
+    this.inputFormatters,
+    this.radius,
+    this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final defaultColor = borderColor ?? Colors.grey.shade400;
-    final focusColor = focusedBorderColor ?? theme.colorScheme.primary;
-    final errColor = errorBorderColor ?? theme.colorScheme.error;
-    final width = borderWidth ?? 1.2;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
-    return SizedBox(
-      height: height,
-      child: TextFormField(
-        controller: controller,
-        readOnly: readOnly,
-        onTap: onTap,
-        onChanged: onChanged,
-        validator: validator,
-        maxLines: maxLength,
-        textAlign: align,
-        keyboardType: keyboardType,
-        textInputAction: textInputAction,
-        autofocus: autofocus ?? false,
-        obscureText: obscureText,
-        focusNode: focusNode,
-        onFieldSubmitted: onFieldSubmitted,
-        style: TextStyle(
-          fontFamily: fontMedium,
-          color: gBlackColor,
-          fontSize: 14.dp,
+    // Natural TextField height — no fixed height
+    final horizontalPadding =
+        isMobile ? contentPadding.clamp(8.0, 12.0) : contentPadding;
+
+    final verticalPadding = isMobile ? 8.0 : 12.0;
+
+    final textSize = isMobile ? fontSize10 : fontSize11;
+    final hintSize = isMobile ? fontSize08 : fontSize09;
+
+    final iconSize = isMobile ? 2.h : 2.2.h;
+    final suffixIconSize = isMobile ? 2.h : 2.2.h;
+
+    final effectiveBorderColor =
+        enable ? (borderClr ?? borderColor) : Colors.transparent;
+
+    return TextFormField(
+      controller: controller,
+      readOnly: readOnly,
+      onTap: onTap,
+      onChanged: onChanged,
+      validator: validator,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      autofocus: autofocus ?? false,
+      focusNode: focusNode,
+      onFieldSubmitted: onFieldSubmitted,
+      obscureText: obscureText,
+      textAlign: align,
+      enabled: enable,
+      maxLength: maxLength == 1 ? null : maxLength,
+      inputFormatters: inputFormatters,
+      cursorColor: cavaLinkPrimaryColor,
+      style: TextStyle(
+        fontSize: textSize,
+        color: gTextColor,
+        fontFamily: fontBold,
+      ),
+      decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: TextStyle(
+          fontSize: hintSize,
+          color: gHintTextColor,
+          fontFamily: fontBook,
         ),
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: TextStyle(
-            fontFamily: fontBook,
-            color: newLightGreyColor,
-            fontSize: 12.dp,
-          ),
-          filled: true,
-          fillColor: fillColor,
-          prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-          suffixIcon:
-          suffixWidget ?? (suffixIcon != null ? Icon(suffixIcon) : null),
-          border:
-          getBorder(context: context, color: defaultColor, width: width),
-          enabledBorder:
-          getBorder(context: context, color: defaultColor, width: width),
-          focusedBorder: getBorder(
-              context: context, color: focusColor, width: width + 0.3),
-          errorBorder:
-          getBorder(context: context, color: errColor, width: width),
-          focusedErrorBorder:
-          getBorder(context: context, color: errColor, width: width + 0.3),
-          isDense: true,
-          contentPadding:
-          EdgeInsets.symmetric(horizontal: contentPadding, vertical: height == null ? 2.5.h : 10),
+        filled: fillColor != null,
+        fillColor: fillColor,
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding.toDouble(),
+          vertical: verticalPadding,
         ),
+        prefixIcon: prefixIcon != null
+            ? Icon(
+                prefixIcon,
+                size: iconSize,
+                color: gHintTextColor,
+              )
+            : null,
+        suffixIcon: suffixWidget ??
+            (suffixIcon != null
+                ? Icon(
+                    suffixIcon,
+                    size: suffixIconSize,
+                    color: gHintTextColor,
+                  )
+                : null),
+        border: _border(effectiveBorderColor),
+        enabledBorder: _border(effectiveBorderColor),
+        focusedBorder: _border(
+          focusedBorderColor ?? cavaLinkPrimaryColor,
+        ),
+        errorBorder: _border(
+          errorBorderColor ?? Colors.red,
+        ),
+        focusedErrorBorder: _border(
+          errorBorderColor ?? Colors.red,
+        ),
+        counterText: '',
+      ),
+    );
+  }
+
+  InputBorder _border(Color color) {
+    if (borderType == TextFieldBorderType.underline) {
+      return UnderlineInputBorder(
+        borderSide: BorderSide(
+          color: color,
+          width: borderWidth ?? 1,
+        ),
+      );
+    }
+
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radius ?? 8),
+      borderSide: BorderSide(
+        color: color,
+        width: borderWidth ?? 1,
       ),
     );
   }
 }
-
-// import 'package:flutter/material.dart';
-// import 'package:gwc_shipping_web/utils/constants.dart';
-//
-// enum TextFieldBorderType { underline, full }
-//
-// class CustomTextField extends StatelessWidget {
-//   final TextEditingController controller;
-//   final String? hintText;
-//   final bool readOnly;
-//   final VoidCallback? onTap;
-//   final Color? fillColor;
-//   final ValueChanged<String>? onChanged;
-//   final IconData? suffixIcon;
-//   final int maxLength;
-//   final TextFieldBorderType borderType;
-//   final FormFieldValidator<String>? validator;
-//   final TextInputType? keyboardType;
-//   final TextInputAction? textInputAction;
-//   final bool? autofocus;
-//
-//   const CustomTextField({
-//     Key? key,
-//     required this.controller,
-//     this.hintText,
-//     this.readOnly = false,
-//     this.onTap,
-//     this.onChanged,
-//     this.maxLength = 1,
-//     this.fillColor = gWhiteColor,
-//     this.suffixIcon,
-//     this.borderType = TextFieldBorderType.underline,
-//     this.validator,
-//     this.keyboardType,
-//     this.textInputAction,
-//     this.autofocus = false,
-//   }) : super(key: key);
-//
-//   InputBorder getBorder() {
-//     switch (borderType) {
-//       case TextFieldBorderType.full:
-//         return const OutlineInputBorder();
-//       case TextFieldBorderType.underline:
-//       default:
-//         return const UnderlineInputBorder();
-//     }
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return TextFormField(
-//       controller: controller,
-//       readOnly: readOnly,
-//       onTap: onTap,
-//       onChanged: onChanged,
-//       validator: validator,
-//       maxLines: maxLength,
-//       keyboardType: keyboardType,
-//       textInputAction: textInputAction,
-//       autofocus: autofocus ?? false,
-//       decoration: InputDecoration(
-//         hintText: hintText,
-//         filled: true,
-//         fillColor: fillColor,
-//         suffixIcon: suffixIcon != null ? Icon(suffixIcon) : null,
-//         border: getBorder(),
-//         enabledBorder: getBorder(),
-//         focusedBorder: getBorder(),
-//         errorBorder: getBorder().copyWith(
-//           borderSide: const BorderSide(color: Colors.red),
-//         ),
-//         focusedErrorBorder: getBorder().copyWith(
-//           borderSide: const BorderSide(color: Colors.red),
-//         ),
-//       ),
-//     );
-//   }
-// }

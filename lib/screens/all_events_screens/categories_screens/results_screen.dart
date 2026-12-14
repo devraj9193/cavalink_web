@@ -1,3 +1,4 @@
+import 'package:cavalink_web/screens/all_events_screens/categories_screens/widgets/common_participant_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 
@@ -7,11 +8,11 @@ import '../../../controllers/models/club_models/paricipants_model.dart';
 import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/responsive_helper.dart';
-import '../../../widgets/common_app_bar_widget.dart';
 import '../../../widgets/status_info.dart';
+import 'widgets/fence_box_widget.dart';
 
 class ResultsScreen extends StatefulWidget {
-  final Ongoing event;
+  final Event event;
   final Category categories;
   final AgeGroups ageGroups;
   final Participants participants;
@@ -34,14 +35,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: gWhiteColor,
-        appBar: CommonAppBarWidget(
-          onBackTap: () => Navigator.pop(context),
-          showBack: true,
-          elevation: 0,
-          title:
-              "${widget.categories.categoryName} - ${widget.ageGroups.ageGroupName}",
-          showTitleText: true,
+        backgroundColor: gBgColor,
+        appBar: CommonParticipantHeader(
+          eventName: widget.event.name ?? "Event",
+          categoryName: widget.categories.categoryName ?? "Category",
+          ageGroupName: widget.ageGroups.ageGroupName ?? "Age Group",
+          onBack: () => Navigator.pop(context),
         ),
         body: responsive.isMobile
             ? buildMobileView(responsive)
@@ -51,30 +50,43 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 
   buildWebView(ResponsiveHelper responsive) {
-    return Row(
+    return Column(
       children: [
         Expanded(
-          flex: 4,
-          child: Column(
+          child: Row(
             children: [
-              SizedBox(height: 5.h),
-              riderDetails(responsive),
-              SizedBox(height: 5.h),
-              pointsDetails(responsive),
-            ],
-          ),
-        ),
-        Container(
-          width: 1,
-          height: double.infinity,
-          color: Colors.grey.shade300,
-          margin: EdgeInsets.symmetric(horizontal: 2.w, vertical: 2.h),
-        ),
-        Expanded(
-          flex: 6,
-          child: Column(
-            children: [
-              fenceDetails(responsive),
+              Expanded(
+                flex: 1,
+                child: Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 3.h),
+                  child: Column(
+                    children: [
+                      SizedBox(height: 5.h),
+                      riderDetails(responsive),
+                      SizedBox(height: 5.h),
+                      pointsDetails(responsive),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                width: 1.5,
+                height: double.infinity,
+                color: kLineColor.withAlpha(AlphaHelper.fromOpacity(0.2)),
+              ),
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 3.h),
+                  child: Column(
+                    children: [
+                      fenceDetails(responsive),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -108,9 +120,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
       child: Text(
         "Rider : ${widget.participants.riderName} | Horse : ${widget.participants.horseName}",
         style: TextStyle(
-          fontSize: fontSize16,
-          fontFamily: fontMedium,
-          color: gBlackColor,
+          fontSize: fontSize13,
+          fontFamily: fontBold,
+          color: cavaLinkPrimaryColor,
         ),
       ),
     );
@@ -137,8 +149,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
             child: Text(
               StatusHelper.getStatus(widget.participants.status).label,
               style: TextStyle(
-                fontSize: fontSize15,
-                fontFamily: fontMedium,
+                fontSize: fontSize12,
+                fontFamily: fontBold,
                 color: gWhiteColor,
               ),
             ),
@@ -190,13 +202,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
         children: [
           Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: responsive.isMobile ? 5.w : 1.w),
+                horizontal: responsive.isMobile ? 5.w : 0.w),
             child: Text(
               "Fence Details",
               style: TextStyle(
-                fontSize: fontSize15,
-                fontFamily: fontMedium,
-                color: gBlackColor,
+                fontSize: fontSize13,
+                fontFamily: fontBold,
+                color: cavaLinkPrimaryColor,
               ),
             ),
           ),
@@ -215,7 +227,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ),
             itemBuilder: (context, index) {
               final f = validFences[index];
-              return fenceBox(f.resultCode ?? '', f.name ?? '');
+              return FenceBoxWidget(
+                resultCode: f.resultCode ?? '',
+                fenceNo: f.name ?? '',
+              );
             },
           ),
         ],
@@ -229,17 +244,16 @@ class _ResultsScreenState extends State<ResultsScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-            border: Border.all(
-                color: gHintTextColor.withAlpha(AlphaHelper.fromOpacity(0.3)),
-                width: 1.3),
-            borderRadius: BorderRadius.circular(12),
-            color: gHintTextColor.withAlpha(AlphaHelper.fromOpacity(0.1))),
+          border: Border.all(color: borderColor, width: 1.3),
+          borderRadius: BorderRadius.circular(12),
+          color: gWhiteColor,
+        ),
         child: Column(
           children: [
             Text(
               title,
               style: TextStyle(
-                fontSize: fontSize15,
+                fontSize: fontSize10,
                 fontFamily: kFontMedium,
                 color: gHintTextColor,
               ),
@@ -248,9 +262,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
             Text(
               value,
               style: TextStyle(
-                fontSize: fontSize18,
-                fontFamily: kFontMedium,
-                color: gBlackColor,
+                fontSize: fontSize12,
+                fontFamily: fontBold,
+                color: cavaLinkPrimaryColor,
               ),
             ),
           ],

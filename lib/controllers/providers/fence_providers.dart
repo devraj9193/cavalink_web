@@ -1,14 +1,24 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
 import '../../screens/all_events_screens/categories_screens/participants_list_screen.dart';
 import '../../utils/api_end_points.dart';
 import '../../utils/app_config.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/network_service.dart';
+import '../models/club_models/all_participants_model.dart';
 import '../models/club_models/categories_model.dart';
 import '../models/club_models/events_model.dart';
 import '../models/club_models/paricipants_model.dart';
 
-enum LoadingType { events, categories, participants,submitParticipants }
+enum LoadingType {
+  events,
+  categories,
+  participants,
+  submitParticipants,
+  participantScore
+}
 
 class FenceProvider extends ChangeNotifier {
   final pref = AppConfig().preferences;
@@ -20,6 +30,7 @@ class FenceProvider extends ChangeNotifier {
   bool isCategoriesLoading = false;
   bool isParticipantsLoading = false;
   bool isSubmitParticipants = false;
+  bool isParticipantScore = false;
 
   void _setLoading(bool value, {required LoadingType type}) {
     switch (type) {
@@ -35,6 +46,9 @@ class FenceProvider extends ChangeNotifier {
       case LoadingType.submitParticipants:
         isSubmitParticipants = value;
         break;
+      case LoadingType.participantScore:
+        isParticipantScore = value;
+        break;
     }
     notifyListeners();
   }
@@ -42,15 +56,24 @@ class FenceProvider extends ChangeNotifier {
   // -------------------------------------------------------------------
   // EVENTS DATA
   // -------------------------------------------------------------------
-  List<Ongoing> myUpcoming = [];
-  List<Ongoing> myOngoing = [];
-  List<Ongoing> myCompleted = [];
-  List<Ongoing> otherUpcoming = [];
-  List<Ongoing> otherOngoing = [];
-  List<Ongoing> otherCompleted = [];
+  List<Event> myUpcoming = [];
+  List<Event> myOngoing = [];
+  List<Event> myCompleted = [];
+  List<Event> otherUpcoming = [];
+  List<Event> otherOngoing = [];
+  List<Event> otherCompleted = [];
 
   Future<void> fetchEvents(BuildContext context, int clubId) async {
     _setLoading(true, type: LoadingType.events);
+
+    // 🔥 Clear all lists before loading new data
+    myUpcoming = [];
+    myOngoing = [];
+    myCompleted = [];
+    otherUpcoming = [];
+    otherOngoing = [];
+    otherCompleted = [];
+    notifyListeners(); // refresh UI immediately
 
     try {
       final data = await NetworkService.get(ApiEndpoints.eventsApiUrl(clubId));
@@ -58,6 +81,7 @@ class FenceProvider extends ChangeNotifier {
       if (data["status"] == true) {
         final model = EventsModel.fromJson(Map<String, dynamic>.from(data));
 
+        // 🔥 Add new data
         myUpcoming = model.data?.myEvents?.upcoming ?? [];
         myOngoing = model.data?.myEvents?.ongoing ?? [];
         myCompleted = model.data?.myEvents?.completed ?? [];
@@ -65,6 +89,8 @@ class FenceProvider extends ChangeNotifier {
         otherUpcoming = model.data?.otherEvents?.upcoming ?? [];
         otherOngoing = model.data?.otherEvents?.ongoing ?? [];
         otherCompleted = model.data?.otherEvents?.completed ?? [];
+
+        notifyListeners(); // 👈 IMPORTANT
       } else {
         AppConfig().showSnackBar(context, data["message"], isError: true);
       }
@@ -83,6 +109,9 @@ class FenceProvider extends ChangeNotifier {
   Future<void> fetchCategories(BuildContext context, int eventId) async {
     _setLoading(true, type: LoadingType.categories);
 
+    categories = [];
+    notifyListeners();
+
     try {
       final data =
           await NetworkService.get(ApiEndpoints.categoriesApiUrl(eventId));
@@ -90,6 +119,7 @@ class FenceProvider extends ChangeNotifier {
       if (data["status"] == true) {
         final model = CategoriesModel.fromJson(Map<String, dynamic>.from(data));
         categories = model.data?.category ?? [];
+        notifyListeners();
       } else {
         AppConfig().showSnackBar(context, data["message"], isError: true);
       }
@@ -128,14 +158,41 @@ class FenceProvider extends ChangeNotifier {
   }
 
   // -------------------------------------------------------------------
+  // ALL PARTICIPANTS DATA
+  // -------------------------------------------------------------------
+  List<Participants>? allParticipants = [];
+
+  Future<void> fetchAllParticipants(
+      BuildContext context, int clubId, int eventId, int categoryId) async {
+    _setLoading(true, type: LoadingType.participants);
+
+    try {
+      final data = await NetworkService.get(
+          ApiEndpoints.allParticipantsApiUrl(clubId, eventId, categoryId));
+
+      if (data["status"] == true) {
+        final model =
+            AllParticipantsModel.fromJson(Map<String, dynamic>.from(data));
+        allParticipants = model.data?.participants ?? [];
+      } else {
+        AppConfig().showSnackBar(context, data["message"], isError: true);
+      }
+    } catch (e) {
+      AppConfig().showSnackBar(context, "Error $e", isError: true);
+    }
+
+    _setLoading(false, type: LoadingType.participants);
+  }
+
+  // -------------------------------------------------------------------
   // FENCE QUIZ LOGIC
   // -------------------------------------------------------------------
   List<Fences> fences = [];
   int currentFence = 0;
   List<String?> answers = [];
 
-  bool r1Used = false;                  // Global flag
-  List<bool> r1SelectedForFence = [];   // Track R1 per fence
+  bool r1Used = false; // Global flag
+  List<bool> r1SelectedForFence = []; // Track R1 per fence
 
   List<List<String>> selections = [];
 
@@ -176,7 +233,6 @@ class FenceProvider extends ChangeNotifier {
     // R1 FENCE LOGIC (SPECIAL)
     // -------------------------------
     else if (isR1Fence) {
-
       // If tap R1 again → IGNORE (R1 locked)
       if (value == "R1") {
         notifyListeners();
@@ -253,7 +309,7 @@ class FenceProvider extends ChangeNotifier {
       List<String> parts = ans.split(",");
 
       for (String a in parts) {
-        if (a.trim() == "PASS") p += 1;   // PASS = +1
+        if (a.trim() == "PASS") p += 1; // PASS = +1
       }
     }
     return p;
@@ -270,7 +326,7 @@ class FenceProvider extends ChangeNotifier {
 
       for (String a in parts) {
         if (a.trim() != "PASS") {
-          p += 4;   // R1, R2, 4 etc = 4 each
+          p += 4; // R1, R2, 4 etc = 4 each
         }
       }
     }
@@ -297,7 +353,7 @@ class FenceProvider extends ChangeNotifier {
         return a == "PASS" ? "P" : a;
       }).toList();
 
-      final resultCode = converted.join(",");  // "R1,P"
+      final resultCode = converted.join(","); // "R1,P"
 
       // PENALTY: sum individually
       int totalPenalty = 0;
@@ -308,38 +364,12 @@ class FenceProvider extends ChangeNotifier {
 
       list.add({
         "fence_id": fences[i].id,
-        "result_code": resultCode,   // Example: "R1,P"
+        "result_code": resultCode, // Example: "R1,P"
         "fault_penalty": totalPenalty,
       });
     }
 
     return list;
-  }
-
-  // -------------------------------------------------------------------
-  // WITHDRAWN LOGIC
-  // -------------------------------------------------------------------
-  void withdrawn(BuildContext context, {required Function onYes}) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text("Withdraw Rider?"),
-        content: const Text("Do you want to withdraw?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("No"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              onYes();
-            },
-            child: const Text("Yes"),
-          ),
-        ],
-      ),
-    );
   }
 
   // -------------------------------------------------------------------
@@ -409,11 +439,12 @@ class FenceProvider extends ChangeNotifier {
   // -------------------------------------------------------------------
   Future<void> submitFinalScore({
     required BuildContext context,
-    required Ongoing event,
+    required Event event,
     required Category category,
     required AgeGroups ageGroup,
     required Participants participants,
     required String status,
+    required String backRoute,
   }) async {
     _setLoading(true, type: LoadingType.submitParticipants);
 
@@ -445,6 +476,7 @@ class FenceProvider extends ChangeNotifier {
             event: event,
             categories: category,
             ageGroups: ageGroup,
+            backRoute: backRoute,
           ),
         );
       } else {
@@ -455,5 +487,49 @@ class FenceProvider extends ChangeNotifier {
     }
 
     _setLoading(false, type: LoadingType.submitParticipants);
+  }
+
+// -------------------------------------------------------------------
+// Participant Score
+// -------------------------------------------------------------------
+  Uint8List? participantScorePdfBytes;
+  String? participantScoreError;
+
+  Future<void> fetchParticipantScore(
+      BuildContext context, int eventId, int categoryId) async {
+    _setLoading(true, type: LoadingType.participantScore);
+
+    participantScorePdfBytes = null;
+    participantScoreError = null;
+
+    notifyListeners();
+
+    try {
+      final Uint8List pdfBytes = await NetworkService.getBytes(
+        ApiEndpoints.participantScoreApiUrl(eventId, categoryId),
+      );
+
+      if (pdfBytes.isEmpty) {
+        participantScoreError = 'PDF not available';
+      } else {
+        participantScorePdfBytes = pdfBytes;
+
+        debugPrint('PARTICIPANT SCORE PDF: '
+            '${pdfBytes.length} bytes');
+      }
+
+      notifyListeners();
+    } catch (e) {
+      participantScoreError = 'Error loading score sheet: $e';
+
+      debugPrint('PARTICIPANT SCORE ERROR: $e');
+
+      if (context.mounted) {
+        AppConfig()
+            .showSnackBar(context, participantScoreError!, isError: true);
+      }
+    } finally {
+      _setLoading(false, type: LoadingType.participantScore);
+    }
   }
 }

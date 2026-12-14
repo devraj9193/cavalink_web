@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import '../../../utils/constants.dart';
 import '../../../widgets/button_widget.dart';
-import '../../../widgets/common_app_bar_widget.dart';
+import '../../../widgets/app_bar_widgets/common_app_bar_widget.dart';
 import '../../../widgets/common_widgets.dart';
 import 'change_password_screen.dart';
 
@@ -125,7 +125,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   },
                   isLoading: false,
                   radius: 12,
-                  buttonWidth: 35.w,
                 ),
               ),
             ),

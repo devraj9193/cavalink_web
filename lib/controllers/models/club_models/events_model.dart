@@ -1,3 +1,6 @@
+
+import 'categories_model.dart';
+
 class EventsModel {
   bool? status;
   String? message;
@@ -50,29 +53,29 @@ class Data {
 }
 
 class MyEvents {
-  List<Ongoing>? upcoming;
-  List<Ongoing>? ongoing;
-  List<Ongoing>? completed;
+  List<Event>? upcoming;
+  List<Event>? ongoing;
+  List<Event>? completed;
 
   MyEvents({this.upcoming, this.ongoing, this.completed});
 
   MyEvents.fromJson(Map<String, dynamic> json) {
     if (json['upcoming'] != null) {
-      upcoming = <Ongoing>[];
+      upcoming = <Event>[];
       json['upcoming'].forEach((v) {
-        upcoming!.add(Ongoing.fromJson(v));
+        upcoming!.add(Event.fromJson(v));
       });
     }
     if (json['ongoing'] != null) {
-      ongoing = <Ongoing>[];
+      ongoing = <Event>[];
       json['ongoing'].forEach((v) {
-        ongoing!.add(Ongoing.fromJson(v));
+        ongoing!.add(Event.fromJson(v));
       });
     }
     if (json['completed'] != null) {
-      completed = <Ongoing>[];
+      completed = <Event>[];
       json['completed'].forEach((v) {
-        completed!.add(Ongoing.fromJson(v));
+        completed!.add(Event.fromJson(v));
       });
     }
   }
@@ -92,7 +95,7 @@ class MyEvents {
   }
 }
 
-class Ongoing {
+class Event {
   int? id;
   String? name;
   String? clubName;
@@ -101,8 +104,9 @@ class Ongoing {
   String? eventStartDate;
   String? eventEndDate;
   String? status;
+  List<Category>? categories;
 
-  Ongoing(
+  Event(
       {this.id,
         this.name,
         this.clubName,
@@ -110,9 +114,9 @@ class Ongoing {
         this.location,
         this.eventStartDate,
         this.eventEndDate,
-        this.status});
+        this.status,this.categories,});
 
-  Ongoing.fromJson(Map<String, dynamic> json) {
+  Event.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     name = json['name'].toString();
     clubName = json['club_name'].toString();
@@ -121,6 +125,12 @@ class Ongoing {
     eventStartDate = json['event_start_date'].toString();
     eventEndDate = json['event_end_date'].toString();
     status = json['status'].toString();
+    if (json['categories'] != null) {
+      categories = <Category>[];
+      json['categories'].forEach((v) {
+        categories!.add(Category.fromJson(v));
+      });
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -133,6 +143,9 @@ class Ongoing {
     data['event_start_date'] = eventStartDate;
     data['event_end_date'] = eventEndDate;
     data['status'] = status;
+    if (categories != null) {
+      data['categories'] = categories!.map((v) => v.toJson()).toList();
+    }
     return data;
   }
 }

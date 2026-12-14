@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
-import '../utils/constants.dart';
-import 'common_widgets.dart';
 
-/// Primary reusable button with optional loading state.
+import '../../utils/constants.dart';
+import '../../utils/responsive_helper.dart';
+import 'loading_indicator.dart';
+
 class ButtonWidget extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -12,101 +13,116 @@ class ButtonWidget extends StatelessWidget {
   final Color? textColor;
   final Color? loadingColor;
   final double? radius;
-  final double? buttonWidth;
+  final EdgeInsets? padding;
   final String? font;
+  final Color borderClr;
+
+  /// OPTIONAL ICON
+  final IconData? icon;
+  final Color? iconColor;
+  final double? iconSize;
 
   const ButtonWidget({
     super.key,
     required this.text,
     required this.onPressed,
-    required this.isLoading,
+    this.isLoading = false,
     this.color,
     this.textColor,
     this.loadingColor,
     this.radius,
-    this.buttonWidth,
+    this.padding,
     this.font,
+    this.borderClr = Colors.transparent,
+    this.icon,
+    this.iconColor,
+    this.iconSize,
   });
 
   @override
   Widget build(BuildContext context) {
-    final buttonColor = color ?? gSecondaryColor;
+    final responsive = ScreenSizeHelper(context);
+
+    final buttonColor = color ?? cavaLinkPrimaryButtonColor;
+
     final buttonTextColor = textColor ?? gWhiteColor;
-    final loadingIndicatorColor = loadingColor ?? gWhiteColor;
-    final borderRadius = radius ?? 30.0;
-    final width = buttonWidth ?? 30.w;
-    final buttonFont = font ?? User().buttonTextFont;
 
-    return SizedBox(
-      width: width,
-      height: 5.h,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: buttonColor,
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(vertical: 0.h),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(borderRadius),
-          ),
-        ),
-        onPressed: isLoading ? null : onPressed,
-        child: Center(
-          child: isLoading
-              ? buildThreeBounceIndicator(color: mainColor)
-              : Text(
-            text,
-            style: TextStyle(
-              fontFamily: buttonFont,
-              color: buttonTextColor,
-              fontSize: User().buttonTextSize,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+    final borderRadius = radius ?? 8.0;
 
-/// Simple common button with optional loading spinner.
-class CommonButton extends StatelessWidget {
-  final String text;
-  final VoidCallback onPressed;
-  final bool isLoading;
-  final Color color;
-  final Color textColor;
+    final String buttonFontFamily = font ?? fontMedium;
 
-  const CommonButton({
-    super.key,
-    required this.text,
-    required this.onPressed,
-    this.isLoading = false,
-    this.color = Colors.blue,
-    this.textColor = Colors.white,
-  });
+    final double buttonFontSize = responsive.isMobile ? fontSize11 : fontSize12;
 
-  @override
-  Widget build(BuildContext context) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+        elevation: 0,
+        backgroundColor: buttonColor,
+        padding:
+            padding ?? EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(borderRadius),
+          side: BorderSide(color: borderClr),
         ),
       ),
       onPressed: isLoading ? null : onPressed,
-      child: isLoading
-          ? const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-          strokeWidth: 2,
-        ),
-      )
-          : Text(
-        text,
-        style: TextStyle(color: textColor, fontSize: 16),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          /// WIDTH RESERVE
+          Opacity(
+            opacity: 0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Icon(icon, size: iconSize ?? 18),
+                  ),
+                Text(
+                  text,
+                  style: TextStyle(
+                    fontFamily: buttonFontFamily,
+                    color: buttonTextColor,
+                    fontSize: buttonFontSize,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          isLoading
+              ? SizedBox(
+                  height: 18,
+                  width: 40,
+                  child: LoadingIndicator(
+                    color: loadingColor ?? gWhiteColor,
+                    size: 15,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Icon(
+                          icon,
+                          color: iconColor ?? buttonTextColor,
+                          size: iconSize ?? 2.5.h,
+                        ),
+                      ),
+                    Text(
+                      text,
+                      style: TextStyle(
+                        fontFamily: buttonFontFamily,
+                        color: buttonTextColor,
+                        fontSize: buttonFontSize,
+                      ),
+                    ),
+                  ],
+                ),
+        ],
       ),
     );
   }

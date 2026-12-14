@@ -1,13 +1,14 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'controllers/providers/add_event_provider.dart';
 import 'controllers/providers/auth_provider.dart';
 import 'controllers/providers/fence_providers.dart';
-import 'splash_screen.dart';
+import 'controllers/routes/app_router.dart';
 import 'utils/app_config.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -30,12 +31,12 @@ class MyApp extends StatelessWidget {
         providers: [
           ChangeNotifierProvider(create: (_) => AuthProvider()),
           ChangeNotifierProvider(create: (_) => FenceProvider()),
+          ChangeNotifierProvider(create: (_) => AddEventProvider()),
         ],
-        child: MaterialApp(
-          navigatorKey: navigatorKey,
-          scrollBehavior: MyCustomScrollBehavior(),
+        child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          home: const SplashScreen(),
+          routerConfig: appRouter,
+          scrollBehavior: MyCustomScrollBehavior(),
         ),
       );
     });
@@ -44,8 +45,9 @@ class MyApp extends StatelessWidget {
 
 class MyCustomScrollBehavior extends MaterialScrollBehavior {
   @override
-  Set<PointerDeviceKind> get dragDevices => {
-    PointerDeviceKind.touch,
-    PointerDeviceKind.mouse,
+  Set<ui.PointerDeviceKind> get dragDevices => {
+    ui.PointerDeviceKind.touch,
+    ui.PointerDeviceKind.mouse,
+    ui.PointerDeviceKind.trackpad,
   };
 }

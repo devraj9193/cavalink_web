@@ -1,3 +1,4 @@
+import 'package:cavalink_web/screens/all_events_screens/categories_screens/widgets/common_participant_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
 import 'package:provider/provider.dart';
@@ -10,22 +11,27 @@ import '../../../utils/constants.dart';
 import '../../../utils/opacity_to_alpha.dart';
 import '../../../utils/responsive_helper.dart';
 import '../../../widgets/button_widget.dart';
-import '../../../widgets/common_app_bar_widget.dart';
+import '../../../widgets/common_empty_state.dart';
 import '../../../widgets/text_field_widgets/custom_date_text_field.dart';
+import '../../add_Events/widgets/text_field_heading.dart';
+import 'widgets/fence_box_widget.dart';
 
 class TotalPointsScreen extends StatefulWidget {
-  final Ongoing event;
+  final Event event;
   final Category categories;
   final AgeGroups ageGroups;
   final Participants participants;
   final String status;
+  final String backRoute;
+
   const TotalPointsScreen(
       {super.key,
       required this.event,
       required this.categories,
       required this.ageGroups,
       required this.participants,
-      required this.status});
+      required this.status,
+      required this.backRoute});
 
   @override
   State<TotalPointsScreen> createState() => _TotalPointsScreenState();
@@ -54,200 +60,256 @@ class _TotalPointsScreenState extends State<TotalPointsScreen> {
   Widget build(BuildContext context) {
     final responsive = ResponsiveHelper(context);
 
-    return PopScope(canPop: false,
+    return PopScope(
+      canPop: false,
       child: Scaffold(
-        backgroundColor: gWhiteColor,
-        appBar: CommonAppBarWidget(
-          onBackTap: () => Navigator.pop(context),
-          showBack: true,
-          elevation: 0,
-          title:
-              "${widget.categories.categoryName} - ${widget.ageGroups.ageGroupName}",
-          showTitleText: true,
+        backgroundColor: gBgColor,
+        appBar: CommonParticipantHeader(
+          eventName: widget.event.name ?? "Event",
+          categoryName: widget.categories.categoryName ?? "Category",
+          ageGroupName: widget.ageGroups.ageGroupName ?? "Age Group",
+          onBack: () => Navigator.pop(context),
         ),
         body: Consumer<FenceProvider>(builder: (context, provider, child) {
-          return Padding(
-            padding: EdgeInsets.symmetric(
-                horizontal: responsive.isMobile ? 3.w : 35.w, vertical: 2.h),
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
+          return responsive.isMobile
+              ? buildLeftSide(provider, responsive)
+              : Column(
                   children: [
-                    // Rider | Horse
-                    Center(
-                      child: Text(
-                        "Rider : ${widget.participants.riderName} | ${widget.participants.riderId}",
-                        style: TextStyle(
-                          fontSize: fontSize14,
-                          fontFamily: fontMedium,
-                          color: gBlackColor,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 0.5.h),
-                    Center(
-                      child: Text(
-                        "Horse : ${widget.participants.horseName} | ${widget.participants.horseId}",
-                        style: TextStyle(
-                          fontSize: fontSize12,
-                          fontFamily: fontBook,
-                          color: gBlackColor,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    // const Text("Fence Answers:",
-                    //     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    //
-                    // const SizedBox(height: 10),
-                    //
-                    // ListView.builder(
-                    //   shrinkWrap: true,
-                    //   physics: const NeverScrollableScrollPhysics(),
-                    //   itemCount: widget.answers.length,
-                    //   itemBuilder: (context, index) {
-                    //     return ListTile(
-                    //       title: Text("Fence ${index + 1}"),
-                    //       trailing: Text(
-                    //         widget.answers[index] ?? "--",
-                    //         style: const TextStyle(fontWeight: FontWeight.bold),
-                    //       ),
-                    //     );
-                    //   },
-                    // ),
-                    //
-                    // const SizedBox(height: 2.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: buildFields(
-                              "Total Fences Passed",
-                              'Total Fences Passed',
-                              provider.totalPointsController,
-                              readOnly: true),
-                        ),
-                        SizedBox(width: responsive.isMobile ? 3.w : 1.w),
-                        Expanded(
-                          child: buildFields("Fence Penalty", 'Fence Penalty',
-                              provider.totalR1Controller,
-                              readOnly: true),
-                        ),
-                      ],
-                    ),
-
-                    buildFields(
-                        "Time Taken", 'Time taken', provider.timeController),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: buildFields("Time Allowed", 'Time Allowed',
-                              provider.timeAllowedController,
-                              readOnly: true),
-                        ),
-                        SizedBox(width: responsive.isMobile ? 3.w : 1.w),
-                        Expanded(
-                          child: buildFields("Time Penalty", 'Time penalty',
-                              provider.timePenaltyController,
-                              readOnly: true),
-                        )
-                      ],
-                    ),
-                    SizedBox(
-                      width: responsive.isMobile ? 50.w : 20.w,
-                      child: buildFields("Total Penalty", 'Total penalty',
-                          provider.totalPenaltyController,
-                          readOnly: true, isLast: true),
-                    ),
-
-                    SizedBox(height: 5.h),
-                    Center(
-                      child: ButtonWidget(
-                        text: "Submit",
-                        onPressed: () async {
-                          if (formKey.currentState!.validate()) {
-                            String finalStatus = widget.status; // default status
-
-                            if (provider.allAnswered) {
-                              int totalPenalty = int.tryParse(
-                                      provider.totalPenaltyController.text) ??
-                                  0;
-                              int maxPenalty = int.tryParse(
-                                      "${widget.participants.ageGroups?.maxPenalty}") ??
-                                  0;
-
-                              if (totalPenalty > maxPenalty) {
-                                finalStatus = "disqualified";
-                              }
-                              // else keep widget.status as is (e.g., "registered" or "active")
-                            }
-
-                            await provider.submitFinalScore(
-                              context: context,
-                              event: widget.event,
-                              category: widget.categories,
-                              ageGroup: widget.ageGroups,
-                              participants: widget.participants,
-                              status: finalStatus,
-                            );
-                          }
-                        },
-                        isLoading: provider.isSubmitParticipants,
-                        radius: 8,
-                        buttonWidth: responsive.isMobile ? 20.w : 8.w,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
+                              flex: 1,
+                              child: buildLeftSide(provider, responsive)),
+                          Container(
+                            width: 1.5,
+                            height: double.infinity,
+                            color: kLineColor
+                                .withAlpha(AlphaHelper.fromOpacity(0.2)),
+                          ),
+                          Expanded(
+                              flex: 2,
+                              child: buildRightSide(provider, responsive)),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-          );
+                );
         }),
       ),
     );
   }
 
-  /// Reusable Field Builder
-  buildFields(String title, String hintText, TextEditingController controller,
-      {bool readOnly = false, bool isLast = false}) {
-    return Column(
-      crossAxisAlignment:
-          isLast ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      children: [
-        Text(
-          "$title : ",
-          style: TextStyle(
-            fontSize: fontSize13,
-            fontFamily: fontMedium,
-            color: gHintTextColor,
+  buildLeftSide(FenceProvider provider, ResponsiveHelper responsive) {
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+        child: Form(
+          key: formKey,
+          child: Column(
+            children: [
+              // Rider | Horse
+              Center(
+                child: Text(
+                  "Rider : ${widget.participants.riderName} | ${widget.participants.riderId}",
+                  style: TextStyle(
+                    fontSize: fontSize13,
+                    fontFamily: fontBold,
+                    color: cavaLinkPrimaryColor,
+                  ),
+                ),
+              ),
+              SizedBox(height: 0.8.h),
+              Center(
+                child: Text(
+                  "Horse : ${widget.participants.horseName} | ${widget.participants.horseId}",
+                  style: TextStyle(
+                    fontSize: fontSize12,
+                    fontFamily: fontMedium,
+                    color: gHintTextColor,
+                  ),
+                ),
+              ),
+              SizedBox(height: 5.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: buildFields("Total Fences Passed",
+                        'Total Fences Passed', provider.totalPointsController,
+                        readOnly: true),
+                  ),
+                  SizedBox(width: responsive.isMobile ? 3.w : 1.w),
+                  Expanded(
+                    child: buildFields("Fence Penalty", 'Fence Penalty',
+                        provider.totalR1Controller,
+                        readOnly: true),
+                  ),
+                ],
+              ),
+              SizedBox(height: 3.h),
+              buildFields("Time Taken", 'Time taken', provider.timeController),
+              SizedBox(height: 3.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: buildFields("Time Allowed", 'Time Allowed',
+                        provider.timeAllowedController,
+                        readOnly: true),
+                  ),
+                  SizedBox(width: responsive.isMobile ? 3.w : 1.w),
+                  Expanded(
+                    child: buildFields("Time Penalty", 'Time penalty',
+                        provider.timePenaltyController,
+                        readOnly: true),
+                  )
+                ],
+              ),
+              SizedBox(height: 3.h),
+              SizedBox(
+                width: responsive.isMobile ? 40.w : 15.w,
+                child: buildFields("Total Penalty", 'Total penalty',
+                    provider.totalPenaltyController,
+                    readOnly: true, isLast: true),
+              ),
+
+              SizedBox(height: 6.h),
+              Center(
+                child: ButtonWidget(
+                  text: "Submit",
+                  onPressed: () async {
+                    if (formKey.currentState!.validate()) {
+                      String finalStatus = widget.status; // default status
+
+                      if (provider.allAnswered) {
+                        int totalPenalty = int.tryParse(
+                                provider.totalPenaltyController.text) ??
+                            0;
+                        int maxPenalty = int.tryParse(
+                                "${widget.participants.ageGroups?.maxPenalty}") ??
+                            0;
+
+                        if (totalPenalty > maxPenalty) {
+                          finalStatus = "disqualified";
+                        }
+                        // else keep widget.status as is (e.g., "registered" or "active")
+                      }
+
+                      await provider.submitFinalScore(
+                        context: context,
+                        event: widget.event,
+                        category: widget.categories,
+                        ageGroup: widget.ageGroups,
+                        participants: widget.participants,
+                        status: finalStatus,
+                        backRoute: widget.backRoute,
+                      );
+                    }
+                  },
+                  isLoading: provider.isSubmitParticipants,
+                  radius: 8,
+                ),
+              ),
+            ],
           ),
         ),
-        SizedBox(height: readOnly ? 1.h : 0),
-        SizedBox(
-          width: isLast ? 40.w : double.maxFinite,
-          child: CustomTextField(
-            controller: controller,
-            readOnly: readOnly,
-            align: isLast ? TextAlign.center : TextAlign.start,
-            fillColor: readOnly
-                ? gHintTextColor.withAlpha(AlphaHelper.fromOpacity(0.1))
-                : gWhiteColor,
-            hintText: hintText,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            borderType: readOnly
-                ? TextFieldBorderType.full
-                : TextFieldBorderType.underline,
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter your Answer';
-              }
-              return null;
-            },
+      ),
+    );
+  }
+
+  buildRightSide(FenceProvider provider, ResponsiveHelper responsive) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Fence Summary",
+            style: TextStyle(
+              fontSize: fontSize13,
+              fontFamily: fontBold,
+              color: cavaLinkPrimaryColor,
+            ),
           ),
-        ),
-        SizedBox(height: 2.h),
-      ],
+          SizedBox(height: 3.h),
+          Expanded(
+            child: Builder(
+              builder: (_) {
+                bool noFenceData = provider.totalFences == 0 ||
+                    provider.answers.every((a) => a == null);
+
+                if (noFenceData) {
+                  return const CommonEmptyState(
+                    icon: Icons.fence_outlined,
+                    title: "No Fence Data",
+                    subText:
+                        "There are no fence results available for this participant.",
+                  );
+                }
+
+                return GridView.builder(
+                  itemCount: provider.totalFences,
+                  shrinkWrap: true,
+                  physics: BouncingScrollPhysics(),
+                  padding: EdgeInsets.symmetric(horizontal: 1.w),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 5,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    final ans = provider.answers[index];
+
+                    if (ans == null) return const SizedBox();
+
+                    String converted = ans
+                        .split(",")
+                        .map((a) => a.trim() == "PASS" ? "P" : a.trim())
+                        .join(" / ");
+
+                    String fenceName =
+                        provider.fences[index].name ?? "Fence ${index + 1}";
+
+                    return FenceBoxWidget(
+                        resultCode: converted, fenceNo: fenceName);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildFields(
+    String title,
+    String hintText,
+    TextEditingController controller, {
+    bool readOnly = false,
+    bool isLast = false,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return LabelWidget(
+      text: title,
+      isRequired: !readOnly,
+      child: CustomTextField(
+        controller: controller,
+        hintText: hintText,
+        keyboardType: keyboardType,
+        textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
+        borderType: TextFieldBorderType.full,
+        align: isLast ? TextAlign.center : TextAlign.start,
+        readOnly: readOnly,
+        validator: readOnly
+            ? null
+            : (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter $hintText';
+                }
+                return null;
+              },
+      ),
     );
   }
 }

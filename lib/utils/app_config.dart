@@ -14,8 +14,8 @@ class AppConfig {
   static const String isToken = "is_token";
 
   ///user details
-  static const String isUser="is_user";
-  static const String deviceToken="deviceToken";
+  static const String isUser = "is_user";
+  static const String deviceToken = "deviceToken";
 
   static const String userId = "userId";
   static const String userName = "userName";
@@ -29,7 +29,7 @@ class AppConfig {
       "No Internet. Please Check Your Network Connection";
   static String oopsMessage = "OOps ! Something went wrong.";
 
-  showSnackBar(BuildContext context, String message,
+  showTopToast(BuildContext context, String message,
       {int? duration,
       bool? isError,
       SnackBarAction? action,
@@ -38,9 +38,12 @@ class AppConfig {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: (isError == null || isError == false)
-            ? primaryColor
-            : gSecondaryColor.withOpacity(0.55),
-        content: Text(message),
+            ? cavaLinkErrorColor
+            : cavaLinkPrimaryColor,
+        content: Text(
+          message,
+          style: const TextStyle(color: gWhiteColor, fontSize: 16),
+        ),
         margin: (bottomPadding != null)
             ? EdgeInsets.only(bottom: bottomPadding)
             : null,
@@ -48,6 +51,45 @@ class AppConfig {
         action: action,
       ),
     );
+  }
+
+  OverlayEntry? _overlayEntry;
+  void showSnackBar(BuildContext context, String message,
+      {bool isError = false}) {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+
+    _overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        bottom: 40,
+        left: 20,
+        right: 20,
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isError ? cavaLinkErrorColor : cavaLinkPrimaryColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              message,
+              style: TextStyle(
+                  color: gWhiteColor,
+                  fontSize: fontSize12,
+                  fontFamily: fontMedium),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Overlay.of(context, rootOverlay: true).insert(_overlayEntry!);
+
+    Future.delayed(const Duration(seconds: 3)).then((_) {
+      _overlayEntry?.remove();
+      _overlayEntry = null;
+    });
   }
 
   showSheet(BuildContext context, Widget viewWidget,

@@ -1,15 +1,14 @@
-import 'package:cavalink_web/utils/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sizer/flutter_sizer.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/providers/auth_provider.dart';
-import '../../utils/app_config.dart';
 import '../../utils/constants.dart';
+import '../../utils/opacity_to_alpha.dart';
+import '../../utils/responsive_helper.dart';
 import '../../widgets/button_widget.dart';
-import '../../widgets/exit_widget.dart';
 import '../../widgets/text_field_widgets/custom_date_text_field.dart';
-import 'forgot_password_screens/forgot_password_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -20,182 +19,326 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final formKey = GlobalKey<FormState>();
-  bool passwordVisible = false;
 
-  Future<bool> _onWillPop() async {
-    AppConfig().showSheet(
-      context,
-      const ExitWidget(),
-      bottomSheetHeight: 45.h,
-      isDismissible: true,
-    );
-    return false;
-  }
+  bool passwordVisible = false;
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AuthProvider>();
-    final responsive = ResponsiveHelper(context);
+    final responsive = ScreenSizeHelper(context);
+
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) => !didPop ? _onWillPop() : null,
       child: Scaffold(
-        backgroundColor: gWhiteColor,
+        backgroundColor: gBgColor,
         body: SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                  horizontal: responsive.isMobile ? 5.w : 30.w),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: MediaQuery.of(context).size.height,
-                ),
-                child: IntrinsicHeight(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset("assets/images/logo1.png",
-                          height: responsive.isMobile ? 8.h : 10.h),
-                      Padding(
-                        padding: EdgeInsets.symmetric(vertical: 5.h),
-                        child: Text('Login', style: TextStyles().headingText()),
+          child: Stack(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
                       ),
-                      _buildForm(provider, responsive),
-                    ],
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            left: responsive.isMobile
+                                ? 5.w
+                                : responsive.isTablet
+                                    ? 12.w
+                                    : 2.w,
+                            right: responsive.isMobile
+                                ? 5.w
+                                : responsive.isTablet
+                                    ? 12.w
+                                    : 2.w,
+                            top: 8.h,
+                            bottom: responsive.isMobile ? 4.h : 5.h,
+                          ),
+                          child: _buildAnimatedLoginCard(provider, responsive),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              Positioned(
+                top: 10,
+                left: 10,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    mouseCursor: SystemMouseCursors.click,
+                    borderRadius: BorderRadius.circular(30),
+                    onTap: () {
+                      debugPrint("Going Back To Dash");
+                      context.go('/dash');
+                    },
+                    child: Container(
+                     padding: EdgeInsets.all(6),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: gWhiteColor,
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: gBlackColor,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildForm(AuthProvider provider, ResponsiveHelper responsive) {
-    return Form(
-      key: formKey,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 3.w),
+  Widget _buildAnimatedLoginCard(
+      AuthProvider provider, ScreenSizeHelper responsive) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 18 * (1 - value)),
+            child: Transform.scale(
+              scale: 0.97 + (0.03 * value),
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: responsive.isMobile
+            ? double.infinity
+            : responsive.isTablet
+                ? 520
+                : 440,
+        padding: EdgeInsets.symmetric(
+          horizontal: responsive.isMobile ? 6.w : 35,
+          vertical: responsive.isMobile ? 4.h : 35,
+        ),
+        decoration: BoxDecoration(
+          color: gWhiteColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: cavaLinkAccentColor.withAlpha(AlphaHelper.fromOpacity(0.15)),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: cavaLinkPrimaryButtonColor
+                  .withAlpha(AlphaHelper.fromOpacity(0.08)),
+              blurRadius: 30,
+              spreadRadius: 2,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _fieldLabel("User Name"),
-            CustomTextField(
-              controller: provider.emailController,
-              hintText: "User Name",
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.next,
-              borderType: TextFieldBorderType.full,
-              prefixIcon: Icons.person_outline,
-              suffixWidget: _usernameSuffix(provider),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Please enter your username';
-                }
-                if (value.trim().length < 3) {
-                  return 'Username must be at least 3 characters';
-                }
-                return null;
-              },
-            ),
-            SizedBox(height: 2.h),
-            _fieldLabel("Password"),
-            CustomTextField(
-              controller: provider.passwordController,
-              hintText: "Password",
-              textInputAction: TextInputAction.done,
-              obscureText: !passwordVisible,
-              borderType: TextFieldBorderType.full,
-              prefixIcon: Icons.lock_outline,
-              suffixWidget: InkWell(
-                onTap: () => setState(() => passwordVisible = !passwordVisible),
-                child: Icon(
-                  passwordVisible
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: passwordVisible ? Colors.teal : Colors.grey,
-                ),
-              ),
-              onFieldSubmitted: (_) async {
-                if (formKey.currentState!.validate()) {
-                  await provider.login(context);
-                }
-              },
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return "Please enter your password";
-                }
-                if (value.length < 6) {
-                  return "Password must be at least 6 characters";
-                }
-                return null;
-              },
-            ),
-            SizedBox(height: 2.h),
-            Align(
-              alignment: Alignment.centerRight,
-              child: GestureDetector(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ForgotPasswordScreen(),
-                  ),
-                ),
-                child: Text(
-                  'Forgot Password?',
-                  style: TextStyle(
-                    fontFamily: fontMedium,
-                    color: gHintTextColor,
-                    fontSize: fontSize15,
-                  ),
-                ),
-              ),
-            ),
-            Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 5.h),
-                child: ButtonWidget(
-                  text: "Login",
-                  isLoading: provider.isLoading,
-                  onPressed: provider.isLoading
-                      ? null
-                      : () async {
-                          if (formKey.currentState!.validate()) {
-                            await provider.login(context);
-                          }
-                        },
-                  buttonWidth: responsive.isMobile ? 20.w : 8.w,
-                  radius: 8,
-                  color: mainColor,
-                ),
-              ),
-            ),
+            _buildAnimatedLogo(),
+            SizedBox(height: 3.h),
+            _buildTitle(),
+            SizedBox(height: 4.h),
+            _buildForm(provider, responsive),
           ],
         ),
       ),
     );
   }
 
-  Widget _fieldLabel(String title) => Padding(
-        padding: EdgeInsets.only(left: 0.w, bottom: 1.5.h),
-        child: Text(
-          title,
+  Widget _buildAnimatedLogo() {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.85, end: 1.0),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: value,
+          child: Opacity(
+            opacity: value,
+            child: child,
+          ),
+        );
+      },
+      child: Image.asset("assets/images/logo1.png", height: 8.h),
+    );
+  }
+
+  Widget _buildTitle() {
+    return Column(
+      children: [
+        Text(
+          "Welcome Back 👋",
+          textAlign: TextAlign.center,
           style: TextStyle(
-            fontFamily: fontMedium,
-            color: gHintTextColor,
-            fontSize: fontSize16,
+            fontSize: fontSize18,
+            fontFamily: fontBold,
+            color: cavaLinkPrimaryColor,
           ),
         ),
-      );
+        SizedBox(height: 0.8.h),
+        Text(
+          "Sign in to continue to Cavalink",
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: fontSize11,
+            fontFamily: fontBook,
+            color: gHintTextColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildForm(AuthProvider provider, ScreenSizeHelper responsive) {
+    return Form(
+      key: formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _fieldLabel("Email", Icons.person_outline_rounded),
+          CustomTextField(
+            controller: provider.emailController,
+            hintText: "Enter your Email",
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.next,
+            borderType: TextFieldBorderType.full,
+            prefixIcon: Icons.person_outline_rounded,
+            suffixWidget: _usernameSuffix(provider),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter your Email';
+              }
+              if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$")
+                  .hasMatch(value)) {
+                return 'Please enter a valid Email';
+              }
+              return null;
+            },
+          ),
+          SizedBox(height: 3.h),
+          _fieldLabel("Password", Icons.lock_outline_rounded),
+          CustomTextField(
+            controller: provider.passwordController,
+            hintText: "Enter your password",
+            textInputAction: TextInputAction.done,
+            obscureText: !passwordVisible,
+            borderType: TextFieldBorderType.full,
+            prefixIcon: Icons.lock_outline_rounded,
+            suffixWidget: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                setState(() {
+                  passwordVisible = !passwordVisible;
+                });
+              },
+              child: Icon(
+                passwordVisible
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: passwordVisible ? cavaLinkAccentColor : gHintTextColor,
+              ),
+            ),
+            onFieldSubmitted: (_) async {
+              if (formKey.currentState!.validate()) {
+                await provider.login(context);
+              }
+            },
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return "Please enter your password";
+              }
+
+              if (value.length < 6) {
+                return "Password must be at least 6 characters";
+              }
+
+              return null;
+            },
+          ),
+          SizedBox(height: 6.h),
+          Center(
+            child: SizedBox(
+              width: double.infinity,
+              child: ButtonWidget(
+                text: "Login",
+                isLoading: provider.isLoading,
+                onPressed: provider.isLoading
+                    ? null
+                    : () async {
+                        if (formKey.currentState!.validate()) {
+                          await provider.login(context);
+                        }
+                      },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _fieldLabel(String title, IconData icon) {
+    return Padding(
+      padding: EdgeInsets.only(left: 0.5.w, bottom: 1.h),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: cavaLinkAccentColor,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            title,
+            style: TextStyle(
+              fontFamily: fontMedium,
+              color: gBlackColor,
+              fontSize: fontSize12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _usernameSuffix(AuthProvider provider) {
     final text = provider.emailController.text.trim();
-    if (text.isEmpty) return const SizedBox();
+
+    if (text.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return InkWell(
-      onTap: () => provider.emailController.clear(),
-      child: Icon(Icons.close, color: gBlackColor, size: 15.dp),
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        provider.emailController.clear();
+        setState(() {});
+      },
+      child: Icon(
+        Icons.close_rounded,
+        color: gHintTextColor,
+        size: 18.dp,
+      ),
     );
   }
 }
